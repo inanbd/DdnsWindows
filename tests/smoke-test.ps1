@@ -12,8 +12,19 @@ $data = "$env:ProgramData\DdnsWindows"
 
 function Step($name) { Write-Host "`n=== $name" -ForegroundColor Cyan }
 function Check($condition, $message) { if ($condition) { Write-Host "ok: $message" } else { throw "FAILED: $message" } }
+
+# Start-Process -Wait also waits for child processes, and setup leaves the tray icon running.
+function WaitFor($process) {
+    $null = $process.Handle # Without this, PowerShell loses the exit code.
+    if (-not $process.WaitForExit(120000)) { $process.Kill($true); throw "FAILED: $($process.ProcessName) did not finish in time" }
+}
+function WaitUntil([scriptblock]$condition) {
+    for ($i = 0; $i -lt 60 -and -not (& $condition); $i++) { Start-Sleep 1 }
+    & $condition
+}
 function Install {
-    $process = Start-Process $setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$out\setup.log" -Wait -PassThru
+    $process = Start-Process $setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$out\setup.log" -PassThru
+    WaitFor $process
     Check ($process.ExitCode -eq 0) "setup exits with 0 (got $($process.ExitCode))"
     Check ((Get-Service DdnsWindows).Status -eq 'Running') 'the service is running'
 }
@@ -53,7 +64,7 @@ try {
     $common = "$env:PUBLIC\ddnstest"
     New-Item -ItemType Directory -Force $common | Out-Null
     icacls $common /grant 'ddnstest:(OI)(CI)M' | Out-Null
-    Start-Process cmd.exe "/c `"`"$service`" status > $common\status.txt 2>&1 & type $data\config.json > $common\config.txt 2>&1`"" -Credential $credential -WorkingDirectory $common -Wait
+    WaitFor (Start-Process cmd.exe "/c `"`"$service`" status > $common\status.txt 2>&1 & type $data\config.json > $common\config.txt 2>&1`"" -Credential $credential -WorkingDirectory $common -PassThru)
     $seen = Get-Content "$common\status.txt"
     $seen | Write-Host
     Check ($seen -match 'Access +view only') 'a standard user can only view'
@@ -74,9 +85,9 @@ try {
     Check ((& $service status) -match 'Access +full') 'the service answers after the upgrade'
 
     Step 'Uninstall'
-    Start-Process "$app\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
-    Check (-not (Get-Service DdnsWindows -ErrorAction SilentlyContinue)) 'the service is gone'
-    Check (-not (Test-Path $service)) 'the program files are gone'
+    Start-Process "$app\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES'
+    Check (WaitUntil { -not (Get-Service DdnsWindows -ErrorAction SilentlyContinue) }) 'the service is gone'
+    Check (WaitUntil { -not (Test-Path $service) }) 'the program files are gone'
     Check (Test-Path "$data\config.json") 'the settings are kept'
 
     Step 'Portable version'
