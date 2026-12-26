@@ -71,9 +71,10 @@ try {
     Check ((Get-Content "$common\config.txt" -Raw) -match 'denied') 'a standard user cannot read the configuration'
 
     Step 'Desktop app'
-    $window = Start-Process "$app\DdnsWindows.exe" -PassThru
-    Start-Sleep 10
-    Check (-not $window.HasExited) 'the app keeps running'
+    # Setup already started the tray icon, so this asks that copy to show its window and exits.
+    WaitFor (Start-Process "$app\DdnsWindows.exe" -PassThru)
+    Check (WaitUntil { (Get-Process DdnsWindows).MainWindowTitle -eq 'DdnsWindows' }) 'the running app shows its window'
+    Start-Sleep 5
     Add-Type -AssemblyName System.Drawing, System.Windows.Forms
     $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $image = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
