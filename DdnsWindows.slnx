@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DdnsWindows.App/DdnsWindows.App.csproj" />
+    <Project Path="src/DdnsWindows.Core/DdnsWindows.Core.csproj" />
+    <Project Path="src/DdnsWindows.Service/DdnsWindows.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DdnsWindows.Tests/DdnsWindows.Tests.csproj" />
+  </Folder>
+</Solution>

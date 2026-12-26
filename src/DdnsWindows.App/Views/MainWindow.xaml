@@ -1,0 +1,232 @@
+<Window x:Class="DdnsWindows.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:DdnsWindows.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="DdnsWindows"
+        Icon="/Assets/app.ico"
+        Width="820" Height="640" MinWidth="620" MinHeight="460"
+        WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <Style x:Key="RowItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <Style x:Key="Toolbar" TargetType="StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="0,14,0,10" />
+    </Style>
+
+    <DataTemplate x:Key="AddressTemplate" DataType="{x:Type vm:AddressCard}">
+      <Border Style="{StaticResource Card}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Copy" VerticalAlignment="Center" Margin="12,0,0,0"
+                  Command="{Binding CopyCommand}" AutomationProperties.Name="{Binding Label, StringFormat=Copy {0}}"
+                  Visibility="{Binding HasAddress, Converter={StaticResource Visible}}" />
+          <StackPanel>
+            <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" />
+            <!-- Shrinks long IPv6 addresses to fit, because half an address is of no use. -->
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="26" Margin="0,1">
+              <TextBlock Text="{Binding Text}" FontSize="18" FontWeight="SemiBold" />
+            </Viewbox>
+            <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid Margin="20,14,20,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Border Grid.Row="0" Margin="0,0,0,12" AutomationProperties.LiveSetting="Assertive"
+            Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
+      <Border.Style>
+        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                Content="{Binding ProblemAction}" Command="{Binding FixProblemCommand}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ProblemAction}" Value="{x:Null}">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+        <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <DockPanel Grid.Row="1" Margin="0,0,0,12">
+      <Button DockPanel.Dock="Right" Content="_Check now" Command="{Binding CheckNowCommand}" VerticalAlignment="Center" />
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Summary}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding CheckTimes}" Style="{StaticResource Caption}" />
+      </StackPanel>
+    </DockPanel>
+
+    <UniformGrid Grid.Row="2" Columns="2" Margin="0,0,0,12">
+      <ContentControl Content="{Binding IPv4}" ContentTemplate="{StaticResource AddressTemplate}" Margin="0,0,6,0" Focusable="False" />
+      <ContentControl Content="{Binding IPv6}" ContentTemplate="{StaticResource AddressTemplate}" Margin="6,0,0,0" Focusable="False" />
+    </UniformGrid>
+
+    <TabControl Grid.Row="3">
+      <TabItem Header="Records">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Style="{StaticResource Toolbar}" Visibility="{Binding CanManage, Converter={StaticResource Visible}}">
+            <Button x:Name="AddRecordButton" Content="Add record" Click="OnAddRecord" Style="{DynamicResource AccentButtonStyle}" />
+            <Button x:Name="EditRecordButton" Content="_Edit" Click="OnEditRecord" Margin="8,0,0,0" />
+            <Button x:Name="DeleteRecordButton" Content="_Delete" Click="OnDeleteRecord" Margin="8,0,0,0" />
+            <Button x:Name="UpdateRecordButton" Content="_Update now" Click="OnUpdateRecord" Margin="8,0,0,0"
+                    ToolTip="Send the current address to the provider, even if the record seems up to date." />
+          </StackPanel>
+          <Grid>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="400"
+                        Visibility="{Binding ShowAccountHint, Converter={StaticResource Visible}}">
+              <TextBlock Text="Connect your DNS provider" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" />
+              <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" Margin="0,6,0,14"
+                         Text="Add an account for Cloudflare, DuckDNS, No-IP or another provider. Then choose which hostnames should follow this computer's address." />
+              <Button Content="Add account" HorizontalAlignment="Center" Click="OnAddAccount" Style="{DynamicResource AccentButtonStyle}" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="400"
+                        Visibility="{Binding ShowRecordHint, Converter={StaticResource Visible}}">
+              <TextBlock Text="Add your first record" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" />
+              <TextBlock Style="{StaticResource Secondary}" TextAlignment="Center" Margin="0,6,0,14"
+                         Text="Choose a hostname to keep pointed at this computer." />
+              <Button Content="Add record" HorizontalAlignment="Center" Click="OnAddRecord" Style="{DynamicResource AccentButtonStyle}" />
+            </StackPanel>
+            <ListBox x:Name="RecordList" ItemsSource="{Binding Records}" ItemContainerStyle="{StaticResource RowItem}"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     Background="Transparent" BorderThickness="0" AutomationProperties.Name="Records"
+                     SelectionChanged="OnSelectionChanged" MouseDoubleClick="OnRecordDoubleClick" KeyDown="OnRecordKeyDown">
+              <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:RecordRow}">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Account}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                      <TextBlock Text="{Binding Hostname}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Types}" Focusable="False">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:RecordTypeRow}">
+                          <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="20" />
+                              <ColumnDefinition Width="46" />
+                              <ColumnDefinition Width="2*" />
+                              <ColumnDefinition Width="3*" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Style="{StaticResource HealthDot}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0" />
+                            <TextBlock Grid.Column="1" Text="{Binding Family}" Style="{StaticResource Secondary}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Address}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" Margin="0,0,12,0" />
+                            <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource Secondary}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem x:Name="AccountsTab" Header="Accounts" Visibility="{Binding CanManage, Converter={StaticResource Visible}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+            <Button Content="Add account" Click="OnAddAccount" Style="{DynamicResource AccentButtonStyle}" />
+            <Button x:Name="EditAccountButton" Content="_Edit" Click="OnEditAccount" Margin="8,0,0,0" />
+            <Button x:Name="DeleteAccountButton" Content="_Delete" Click="OnDeleteAccount" Margin="8,0,0,0" />
+          </StackPanel>
+          <ListBox x:Name="AccountList" ItemsSource="{Binding Accounts}" ItemContainerStyle="{StaticResource RowItem}"
+                   Background="Transparent" BorderThickness="0" AutomationProperties.Name="Accounts"
+                   SelectionChanged="OnSelectionChanged" MouseDoubleClick="OnAccountDoubleClick" KeyDown="OnAccountKeyDown">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:AccountRow}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Detail}" Style="{StaticResource Secondary}" Margin="0,2,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="Activity">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+            <Button Content="_Copy all" Click="OnCopyActivity" />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Activity}" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Activity"
+                   HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:ActivityRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Ellipse Style="{StaticResource HealthDot}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding Time}" Style="{StaticResource Secondary}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="Settings">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel MaxWidth="460" HorizontalAlignment="Left" Margin="4,4,0,0">
+            <StackPanel Visibility="{Binding CanManage, Converter={StaticResource Visible}}">
+              <TextBlock Text="Check my address every" Style="{StaticResource FieldLabel}" />
+              <ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding SelectedInterval}" Width="200" HorizontalAlignment="Left"
+                        AutomationProperties.Name="Check my address every" />
+              <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="A check also runs whenever this computer connects to a network." />
+
+              <TextBlock Text="IPv6 address to publish" Style="{StaticResource FieldLabel}" />
+              <ComboBox ItemsSource="{Binding IPv6Sources}" SelectedItem="{Binding SelectedIPv6Source}" Width="400" HorizontalAlignment="Left"
+                        AutomationProperties.Name="IPv6 address to publish" />
+              <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0"
+                         Text="Windows browses with temporary IPv6 addresses that change often. The permanent address suits servers better." />
+              <TextBlock Text="{Binding SettingsError}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+            </StackPanel>
+
+            <TextBlock Text="Tray icon" Style="{StaticResource FieldLabel}" />
+            <CheckBox Content="Show the tray icon when I sign in" IsChecked="{Binding StartWithWindows}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="Your records are updated by a Windows service, with or without the tray icon." />
+
+            <TextBlock Text="About" Style="{StaticResource FieldLabel}" Margin="0,24,0,5" />
+            <TextBlock Style="{StaticResource Secondary}">
+              <Run Text="{Binding Version, Mode=OneWay}" /><LineBreak />
+              <Hyperlink Click="OnOpenProject">Project page on GitHub</Hyperlink>
+            </TextBlock>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</Window>
