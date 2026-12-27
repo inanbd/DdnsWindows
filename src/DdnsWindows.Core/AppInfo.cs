@@ -7,6 +7,8 @@ public static class AppInfo
     public const string ServiceName = "DdnsWindows";
     public const string ServiceDisplayName = "DdnsWindows Dynamic DNS";
     public const string PipeName = "DdnsWindows.Control";
+    public const string DeveloperName = "Kaizar Tariq Inan";
+    public const string DeveloperUrl = "https://github.com/inanbd";
     public const string ProjectUrl = "https://github.com/inanbd/DdnsWindows";
 
     public static string Version { get; } =

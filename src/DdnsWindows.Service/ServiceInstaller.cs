@@ -16,11 +16,14 @@ internal static class ServiceInstaller
     private const string Description = "Keeps DNS records pointed at this computer's public IP address.";
     private static readonly TimeSpan StateTimeout = TimeSpan.FromSeconds(30);
 
-    public static void Install()
+    private static string PreferredFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "DdnsWindows");
+
+    /// <summary>Returns the folder the program was copied to, or null if the service runs from where it already was.</summary>
+    public static string? Install()
     {
         RequireAdministrator();
         var program = Environment.ProcessPath ?? throw new InstallException("The location of this program is unknown.");
-        RequireSharedLocation(program);
+        var movedTo = MoveToSharedLocation(ref program);
 
         string[] options =
         [
@@ -58,7 +61,13 @@ internal static class ServiceInstaller
         {
             throw new InstallException($"The service was installed but did not start: {(e.InnerException ?? e).Message}");
         }
+
+        return movedTo;
     }
+
+    public static string DescribeMove(string folder) =>
+        $"The service cannot run from inside a user folder, so DdnsWindows was copied to {folder}. "
+        + "From now on, open DdnsWindows.exe from there. You can delete the folder you started it from.";
 
     public static void Uninstall(bool deleteData)
     {
@@ -110,16 +119,52 @@ internal static class ServiceInstaller
         }
     }
 
-    /// <summary>The service account cannot read files inside anyone's user folder, so it would fail to start from there.</summary>
-    private static void RequireSharedLocation(string program)
+    /// <summary>
+    /// The service account cannot read files inside anyone's user folder or on a network drive, so it would fail to
+    /// start from there. That is where an unpacked download usually is, so copy the program to where it can run.
+    /// </summary>
+    private static string? MoveToSharedLocation(ref string program)
     {
+        var source = Path.GetDirectoryName(program)!;
         var userFolders = Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-        if (!string.IsNullOrEmpty(userFolders) && program.StartsWith(userFolders + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        if (!ProgramFolder.IsInside(program, userFolders) && !IsOnNetwork(program))
         {
-            throw new InstallException(
-                $"The service cannot run from inside {userFolders}. Move this folder somewhere else, for example to {Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "DdnsWindows")}, and try again.");
+            return null;
         }
+
+        if (ProgramFolder.IsMixed(source, userFolders))
+        {
+            throw new InstallException($"DdnsWindows needs a folder of its own, but it is loose in {source}. Unpack the whole zip into a new folder and try again.");
+        }
+
+        var wasRunning = ServiceProcess.GetStatus() == ServiceStatus.Running;
+        if (ServiceProcess.GetStatus() != ServiceStatus.NotInstalled)
+        {
+            Stop();
+        }
+
+        try
+        {
+            ProgramFolder.Copy(source, PreferredFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (wasRunning)
+            {
+                using var service = new ServiceController(AppInfo.ServiceName);
+                service.Start();
+            }
+
+            throw new InstallException($"DdnsWindows could not be copied to {PreferredFolder}: {e.Message} If DdnsWindows is open from there, close its tray icon and try again.");
+        }
+
+        program = Path.Combine(PreferredFolder, Path.GetFileName(program));
+        return PreferredFolder;
     }
+
+    private static bool IsOnNetwork(string program) =>
+        program.StartsWith(@"\\", StringComparison.Ordinal)
+        || (Path.GetPathRoot(program) is { Length: > 0 } root && new DriveInfo(root).DriveType == DriveType.Network);
 
     /// <summary>Limits the folder with the configuration and credentials to administrators and the service itself.</summary>
     private static void SecureDataDirectory()

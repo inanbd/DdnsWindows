@@ -9,6 +9,12 @@ public sealed record ProviderInfo
     /// <summary>One or two sentences shown above the account form: what is needed and where to find it.</summary>
     public required string Help { get; init; }
     public required string HelpUrl { get; init; }
+
+    /// <summary>
+    /// What to do on the provider's website and in the account form, one action per step. The form shows them numbered
+    /// under the link to <see cref="HelpUrl"/>, and adds the closing steps that are the same for every provider.
+    /// </summary>
+    public required IReadOnlyList<string> Steps { get; init; }
     public required IReadOnlyList<ProviderField> Fields { get; init; }
     public string HostnameExample { get; init; } = "home.example.com";
     public bool SupportsIPv6 { get; init; } = true;

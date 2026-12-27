@@ -11,6 +11,7 @@ using DdnsWindows.Core;
 using DdnsWindows.Core.Ipc;
 using DdnsWindows.Core.Models;
 using DdnsWindows.Core.Providers;
+using DdnsWindows.Core.Updates;
 
 namespace DdnsWindows.App.ViewModels;
 
@@ -22,12 +23,20 @@ public sealed partial class MainViewModel : ObservableObject
     private static readonly int[] IntervalMinutes = [1, 2, 5, 10, 15, 30, 60, 180, 720];
 
     private readonly DispatcherTimer _timer = new() { Interval = HiddenInterval };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private readonly UpdateChecker _updates = new(ProviderRegistry.CreateHttpClient(), AppInfo.Version);
+    private DateTime _lastUpdateCheck;
+    private string _updateUrl = AppInfo.ProjectUrl + "/releases";
+
+    /// <summary>Why the last attempt to install or start the service failed. Kept, because refreshing replaces Problem.</summary>
+    private string? _fixError;
     private bool _refreshing;
     private bool _loadingSettings;
 
     public MainViewModel()
     {
         _timer.Tick += async (_, _) => await RefreshAsync();
+        _updateTimer.Tick += async (_, _) => await CheckForUpdatesInBackgroundAsync();
     }
 
     public IpcClient Client { get; } = new(AppInfo.PipeName, ServiceProcess.Verify);
@@ -83,6 +92,17 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string? ProblemAction { get; private set; }
 
+    /// <summary>Set when a newer version is available, for the bar at the top of the window.</summary>
+    [ObservableProperty]
+    public partial string? UpdateNotice { get; private set; }
+
+    /// <summary>The result of the last check, shown under Settings.</summary>
+    [ObservableProperty]
+    public partial string? UpdateStatus { get; private set; }
+
+    /// <summary>Raised when an installation has something to tell the user although it succeeded.</summary>
+    public event Action<string>? InstallMessage;
+
     public bool ShowAccountHint => IsConnected && CanManage && Accounts.Count == 0;
 
     public bool ShowRecordHint => IsConnected && CanManage && Accounts.Count > 0 && Records.Count == 0;
@@ -105,6 +125,23 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string? SettingsError { get; private set; }
 
+    public IReadOnlyList<Choice<AppTheme>> Themes { get; } =
+    [
+        new(AppTheme.System, "Same as Windows"),
+        new(AppTheme.Light, "Light"),
+        new(AppTheme.Dark, "Dark"),
+    ];
+
+    public Choice<AppTheme> SelectedTheme
+    {
+        get => Themes.First(t => t.Value == ThemeSetting.Current);
+        set
+        {
+            ThemeSetting.Current = value.Value;
+            OnPropertyChanged();
+        }
+    }
+
     public bool StartWithWindows
     {
         get => StartupEntry.IsEnabled;
@@ -119,6 +156,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _timer.Start();
         _ = RefreshAsync();
+        _updateTimer.Start();
+        _ = CheckForUpdatesInBackgroundAsync();
     }
 
     public void SetVisible(bool visible)
@@ -157,6 +196,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void Show(StatusSnapshot status, List<ActivityEntry> activity, ConfigView config)
     {
+        _fixError = null;
         Problem = null;
         ProblemAction = null;
         IPv4.Update(status.IPv4);
@@ -276,6 +316,11 @@ public sealed partial class MainViewModel : ObservableObject
             ServiceStatus.Changing => ("The DdnsWindows service is starting…", null),
             _ => ((string?)error.Message, (string?)null),
         };
+        if (_fixError is not null && state is (ServiceStatus.NotInstalled or ServiceStatus.Stopped))
+        {
+            Problem = _fixError;
+        }
+
         Summary = state switch
         {
             ServiceStatus.NotInstalled => "The service is not installed",
@@ -310,9 +355,23 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task FixProblemAsync()
     {
+        const string installer = "DdnsWindows.Service.exe";
+        const int cancelledByUser = 1223;
+
+        _fixError = null;
+        var path = Path.Combine(AppContext.BaseDirectory, installer);
+        if (!File.Exists(path))
+        {
+            _fixError = $"{installer} is missing from {AppContext.BaseDirectory}. Unpack the whole zip into a folder, or use the setup program, and open DdnsWindows from there.";
+            await RefreshAsync();
+            return;
+        }
+
+        string? message = null;
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "DdnsWindows.Service.exe"), "install")
+            await using var report = new InstallReport();
+            using var process = Process.Start(new ProcessStartInfo(path, ["install", "--report", report.Name])
             {
                 UseShellExecute = true,
                 Verb = "runas",
@@ -321,18 +380,56 @@ public sealed partial class MainViewModel : ObservableObject
             if (process is not null)
             {
                 await process.WaitForExitAsync();
+                message = await report.GetMessageAsync();
                 if (process.ExitCode != 0)
                 {
-                    Problem = "The service could not be started. Run \"DdnsWindows.Service.exe install\" as administrator to see why.";
-                    return;
+                    _fixError = "The service could not be started. " + (message ?? $"The installer ended with code {process.ExitCode}.");
+                    message = null;
                 }
             }
-
-            await RefreshAsync();
         }
-        catch (Win32Exception)
+        catch (Win32Exception e)
         {
-            // The user declined the permission prompt, or the file is missing. The message stays visible either way.
+            _fixError = e.NativeErrorCode == cancelledByUser
+                ? "The service was not installed, because Windows did not get permission. Try again and choose Yes."
+                : $"Windows could not run {installer}: {e.Message}";
+        }
+
+        await RefreshAsync();
+        if (message is not null)
+        {
+            InstallMessage?.Invoke(message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        UpdateStatus = "Checking…";
+        try
+        {
+            var result = await _updates.CheckAsync();
+            _lastUpdateCheck = DateTime.UtcNow;
+            _updateUrl = result.Url;
+            UpdateNotice = result.IsNewer ? $"DdnsWindows {result.Latest} is available. You have {AppInfo.Version}." : null;
+            UpdateStatus = UpdateNotice
+                ?? (result.Latest is null ? "No release has been published yet." : $"You have the latest version. The newest release is {result.Latest}.");
+        }
+        catch (UpdateCheckException e)
+        {
+            UpdateStatus = e.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenUpdate() => Views.MainWindow.OpenLink(_updateUrl);
+
+    /// <summary>Looks once a day. After a failure, such as no network yet at sign-in, it tries again an hour later.</summary>
+    private async Task CheckForUpdatesInBackgroundAsync()
+    {
+        if (DateTime.UtcNow - _lastUpdateCheck > TimeSpan.FromHours(24) && !CheckForUpdatesCommand.IsRunning)
+        {
+            await CheckForUpdatesCommand.ExecuteAsync(null);
         }
     }
 }

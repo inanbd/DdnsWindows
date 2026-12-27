@@ -20,6 +20,7 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
+        viewModel.InstallMessage += message => MessageBox.Show(this, message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
         IsVisibleChanged += (_, _) => viewModel.SetVisible(IsVisible);
         UpdateButtons();
     }
@@ -159,6 +160,8 @@ public partial class MainWindow : Window
     }
 
     private void OnOpenProject(object sender, RoutedEventArgs e) => OpenLink(AppInfo.ProjectUrl);
+
+    private void OnOpenDeveloper(object sender, RoutedEventArgs e) => OpenLink(AppInfo.DeveloperUrl);
 
     internal static void OpenLink(string url)
     {

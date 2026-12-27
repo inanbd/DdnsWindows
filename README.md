@@ -8,18 +8,22 @@ DdnsWindows is a small Windows service with a desktop app. The service starts wi
 - Notices address changes on a timer and as soon as the network reconnects
 - Only contacts your DNS provider when something needs to change
 - Shows problems in the tray, with an explanation and an automatic retry
-- Follows the light or dark theme of Windows
+- Light and dark themes, following Windows unless you choose one
 
 ## Install
 
 You need Windows 10 (version 1809) or later, 64-bit. Download one of these from the [releases page](https://github.com/inanbd/DdnsWindows/releases):
 
 - **`DdnsWindows-x.y.z-setup.exe`** installs everything. Run a newer version over it to upgrade.
-- **`DdnsWindows-x.y.z-portable.zip`** has no installer. Unpack it to a permanent folder such as `C:\Program Files\DdnsWindows` and run `Install service.cmd`. The service cannot run from inside your user folder. Choose a folder that only administrators can change, because the service runs the programs in it.
+- **`DdnsWindows-x.y.z-portable.zip`** has no installer. Unpack it to a permanent folder such as `C:\Program Files\DdnsWindows` and run `Install service.cmd`. Choose a folder that only administrators can change, because the service runs the programs in it. The service cannot run from inside your user folder, so if you start it from there, such as from Downloads, it copies itself to `C:\Program Files\DdnsWindows` first.
 
 The downloads are not code-signed, so Windows may warn you the first time. Choose **More info > Run anyway**, and compare the file with `SHA256SUMS.txt` if you want to be sure.
 
-Then open DdnsWindows, add an account for your DNS provider, and add the hostnames to update.
+Then open DdnsWindows, add an account for your DNS provider, and add the hostnames to update. The account window has step-by-step instructions for every provider.
+
+### Updates
+
+The app asks GitHub once a day whether there is a newer release, and tells you if so. You can also choose **Settings > Check for updates**. It never downloads or installs anything by itself.
 
 ## Providers
 
@@ -28,7 +32,7 @@ Then open DdnsWindows, add an account for your DNS provider, and add the hostnam
 | Cloudflare | API token with Zone Read and DNS Edit | Yes | Yes |
 | AWS Route 53 | Access key for an IAM user | Yes | Yes |
 | DigitalOcean | Access token with `domain:read` and `domain:update` | Yes | Yes |
-| GoDaddy | API key and secret, or access token ¹ | Yes | Yes |
+| GoDaddy | Production API key and secret ¹ | Yes | Yes |
 | Namecheap | The domain's Dynamic DNS password | No ² | No |
 | DuckDNS | Token | Yes | No |
 | No-IP | Username and password, or a DDNS key ³ | Yes | No |
@@ -106,7 +110,7 @@ Everything compiles on Linux and macOS as well, but the service and the app only
 2. Add it to `ProviderRegistry.CreateDefault`.
 3. Add tests to `ProviderTests`.
 
-The app builds the account form from the provider's `Info`, so it needs no changes.
+The app builds the account form and the step-by-step guide from the provider's `Info`, so it needs no changes.
 
 ## Licence
 

@@ -46,6 +46,7 @@ internal sealed class FakeProvider(bool hasRecordApi = false) : IDnsProvider
         Name = "Fake",
         Help = "",
         HelpUrl = "",
+        Steps = [],
         Fields =
         [
             new ProviderField("server", "Server") { IsEndpoint = true },

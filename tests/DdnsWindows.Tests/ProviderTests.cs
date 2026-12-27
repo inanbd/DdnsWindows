@@ -358,6 +358,17 @@ public class ProviderTests
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
 
+    [Fact]
+    public void Every_provider_has_a_step_by_step_guide()
+    {
+        Assert.All(ProviderRegistry.CreateDefault(new HttpClient()).All, p =>
+        {
+            Assert.True(p.Steps.Count >= 4, p.Name);
+            Assert.All(p.Steps, s => Assert.EndsWith(s.Contains("Version", StringComparison.Ordinal) ? "}" : ".", s));
+            Assert.Equal("https", new Uri(p.HelpUrl).Scheme);
+        });
+    }
+
     [Theory]
     [InlineData(" Home.Example.COM. ", "home.example.com")]
     [InlineData("*.example.com", "*.example.com")]

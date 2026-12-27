@@ -101,6 +101,18 @@ try {
     & "$portable\DdnsWindows.Service.exe" uninstall --delete-data
     Check ($LASTEXITCODE -eq 0) 'the portable version removes its service'
     Check (-not (Test-Path $data)) 'the settings are deleted on request'
+
+    Step 'Portable version from a user folder'
+    $download = "$env:USERPROFILE\Downloads\DdnsWindows-portable"
+    Copy-Item $portable $download -Recurse
+    & "$download\DdnsWindows.Service.exe" install
+    Check ($LASTEXITCODE -eq 0) 'it installs from the Downloads folder'
+    Check ((Get-CimInstance Win32_Service -Filter "Name='DdnsWindows'").PathName -eq "`"$service`"") 'the service runs from Program Files'
+    Check (Test-Path "$app\DdnsWindows.exe") 'the app was copied too'
+    & $service status
+    Check ($LASTEXITCODE -eq 0) 'the copied service answers'
+    & $service uninstall --delete-data
+    Check ($LASTEXITCODE -eq 0) 'the copied service can be removed'
 }
 finally {
     Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-15) } -ErrorAction SilentlyContinue |

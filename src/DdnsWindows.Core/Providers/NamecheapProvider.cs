@@ -9,8 +9,17 @@ public sealed class NamecheapProvider(HttpClient http) : IDnsProvider
     {
         Id = "namecheap",
         Name = "Namecheap",
-        Help = "In Domain List > Manage > Advanced DNS, turn on Dynamic DNS and copy its password. Add an \"A + Dynamic DNS\" record for each hostname. Each domain needs its own account here.",
+        Help = "You need the Dynamic DNS password of your domain. It is not your login password.",
         HelpUrl = "https://www.namecheap.com/support/knowledgebase/article.aspx/43/11/how-do-i-set-up-a-host-for-dynamic-dns/",
+        Steps =
+        [
+            "Your domain must use Namecheap BasicDNS, PremiumDNS or FreeDNS.",
+            "Sign in to Namecheap, open Domain List, and choose Manage next to your domain.",
+            "Open the Advanced DNS tab, scroll to Dynamic DNS and turn it on.",
+            "Copy the Dynamic DNS password shown there.",
+            "Under Host Records, add an \"A + Dynamic DNS Record\" for each hostname. Use @ for the domain itself, or a name such as home. Any address will do for now, for example 127.0.0.1.",
+            "Enter your domain and the Dynamic DNS password below. Add a separate account here for each domain.",
+        ],
         Fields =
         [
             new ProviderField("domain", "Domain") { Hint = "For example example.com" },

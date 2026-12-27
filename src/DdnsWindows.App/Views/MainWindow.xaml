@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:DdnsWindows.App.ViewModels"
+        xmlns:core="clr-namespace:DdnsWindows.Core;assembly=DdnsWindows.Core"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance vm:MainViewModel}"
         Title="DdnsWindows"
@@ -48,33 +49,51 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Border Grid.Row="0" Margin="0,0,0,12" AutomationProperties.LiveSetting="Assertive"
-            Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
-      <Border.Style>
-        <Style TargetType="Border" BasedOn="{StaticResource Card}">
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-              <Setter Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
-                Content="{Binding ProblemAction}" Command="{Binding FixProblemCommand}">
-          <Button.Style>
-            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding ProblemAction}" Value="{x:Null}">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Button.Style>
-        </Button>
-        <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" VerticalAlignment="Center" />
-      </DockPanel>
-    </Border>
+    <StackPanel Grid.Row="0">
+      <Border Margin="0,0,0,12" AutomationProperties.LiveSetting="Assertive"
+              Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
+        <Border.Style>
+          <Style TargetType="Border" BasedOn="{StaticResource Card}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                  Content="{Binding ProblemAction}" Command="{Binding FixProblemCommand}">
+            <Button.Style>
+              <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ProblemAction}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+          </Button>
+          <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <Border Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite">
+        <Border.Style>
+          <Style TargetType="Border" BasedOn="{StaticResource Card}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding UpdateNotice}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="Download"
+                  Command="{Binding OpenUpdateCommand}" AutomationProperties.Name="Download the update" />
+          <TextBlock Text="{Binding UpdateNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+    </StackPanel>
 
     <DockPanel Grid.Row="1" Margin="0,0,0,12">
       <Button DockPanel.Dock="Right" Content="_Check now" Command="{Binding CheckNowCommand}" VerticalAlignment="Center" />
@@ -215,6 +234,10 @@
               <TextBlock Text="{Binding SettingsError}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
             </StackPanel>
 
+            <TextBlock Text="Theme" Style="{StaticResource FieldLabel}" />
+            <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" Width="200" HorizontalAlignment="Left"
+                      AutomationProperties.Name="Theme" />
+
             <TextBlock Text="Tray icon" Style="{StaticResource FieldLabel}" />
             <CheckBox Content="Show the tray icon when I sign in" IsChecked="{Binding StartWithWindows}" />
             <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="Your records are updated by a Windows service, with or without the tray icon." />
@@ -222,8 +245,11 @@
             <TextBlock Text="About" Style="{StaticResource FieldLabel}" Margin="0,24,0,5" />
             <TextBlock Style="{StaticResource Secondary}">
               <Run Text="{Binding Version, Mode=OneWay}" /><LineBreak />
+              Developed by <Hyperlink Click="OnOpenDeveloper" ToolTip="{x:Static core:AppInfo.DeveloperUrl}"><Run Text="{x:Static core:AppInfo.DeveloperName}" /></Hyperlink><LineBreak />
               <Hyperlink Click="OnOpenProject">Project page on GitHub</Hyperlink>
             </TextBlock>
+            <Button Content="Check for _updates" Command="{Binding CheckForUpdatesCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+            <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Caption}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

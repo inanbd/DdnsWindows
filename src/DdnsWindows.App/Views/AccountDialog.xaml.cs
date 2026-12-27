@@ -30,8 +30,13 @@ public partial class AccountDialog : Window
             ProviderBox.IsEnabled = false;
         }
 
+        // Someone editing an account has been through the steps before.
+        Guide.IsExpanded = existing is null;
+
         ProviderBox.SelectedItem = existing is null ? providers[0] : providers.Find(p => p.Id == existing.ProviderId);
     }
+
+    private sealed record GuideStep(int Number, string Text);
 
     private ProviderInfo? Provider => ProviderBox.SelectedItem as ProviderInfo;
 
@@ -50,10 +55,15 @@ public partial class AccountDialog : Window
 
         Help.Text = provider.Help;
         HelpLink.Text = provider.HelpUrl.StartsWith("https://github.com", StringComparison.Ordinal) ? "Open the documentation" : $"Open {new Uri(provider.HelpUrl).Host}";
+        GuideSteps.ItemsSource = provider.Steps.Append(ClosingStep(provider)).Select((text, index) => new GuideStep(index + 1, text)).ToList();
         TestButton.Visibility = provider.HasRecordApi ? Visibility.Visible : Visibility.Collapsed;
         ShowMessage(null);
         BuildFields(provider);
     }
+
+    private static string ClosingStep(ProviderInfo provider) => provider.HasRecordApi
+        ? "Choose Test connection. If it works, choose Save, and then Add record on the Records tab to pick your hostname."
+        : "Choose Save, and then Add record on the Records tab to enter your hostname.";
 
     private string SuggestName(string name)
     {

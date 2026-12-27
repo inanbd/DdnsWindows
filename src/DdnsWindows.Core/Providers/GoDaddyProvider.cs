@@ -18,8 +18,16 @@ public sealed class GoDaddyProvider(HttpClient http) : IDnsProvider
     {
         Id = "godaddy",
         Name = "GoDaddy",
-        Help = "Create a production API key, or a personal access token that can read domains and update DNS. GoDaddy does not allow API access for every account.",
+        Help = "You need a production API key and its secret. GoDaddy does not allow API access for every account.",
         HelpUrl = "https://developer.godaddy.com/keys",
+        Steps =
+        [
+            "Your GoDaddy account must hold at least one domain, or be on a plan that includes API access.",
+            "Open the API keys page with the link above and sign in with the account that owns the domain.",
+            "Create a new API key. The first one is often for the OTE test environment, which does not work here, so choose Production.",
+            "Copy the key and the secret right away. The secret may not be shown again.",
+            "Paste them into API key and API secret below.",
+        ],
         Fields =
         [
             new ProviderField("key", "API key or access token") { Secret = true },

@@ -7,8 +7,17 @@ public sealed class CustomUrlProvider(HttpClient http) : IDnsProvider
     {
         Id = "customurl",
         Name = "Custom URL",
-        Help = "Calls a web address whenever your IP changes. It can contain {hostname}, {ip}, {type} (A or AAAA), {username} and {password}. Put tokens in the password field and use {password} so they are stored encrypted.",
+        Help = "Calls a web address whenever your IP changes. It can contain {hostname}, {ip}, {type}, {username} and {password}.",
         HelpUrl = AppInfo.ProjectUrl,
+        Steps =
+        [
+            "Find the update address in the help pages of your DNS service. It is often called an update URL or API URL.",
+            "Paste it into Update URL below. Replace the hostname in it with {hostname} and the address with {ip}.",
+            "If the URL has a place for the record type, put {type} there. It becomes A or AAAA.",
+            "If the URL contains a password or token, put {password} in its place and enter the real one under Password or token. It is then stored encrypted.",
+            "If the service uses a sign-in instead, fill in Username and Password or token, and leave them out of the URL.",
+            "If the service answers with a fixed word when it works, such as OK, enter that under Success text.",
+        ],
         Fields =
         [
             new ProviderField("url", "Update URL") { IsEndpoint = true, Hint = "https://example.com/update?host={hostname}&ip={ip}&key={password}" },

@@ -16,8 +16,18 @@ public sealed class CloudflareProvider(HttpClient http) : IDnsProvider
     {
         Id = "cloudflare",
         Name = "Cloudflare",
-        Help = "Create an API token with the \"Edit zone DNS\" template. It needs Zone > Zone > Read and Zone > DNS > Edit for your domain.",
+        Help = "You need an API token that can edit the DNS records of your domain.",
         HelpUrl = "https://dash.cloudflare.com/profile/api-tokens",
+        Steps =
+        [
+            "Your domain must already use Cloudflare for its DNS.",
+            "Open the API tokens page with the link above, sign in, and choose Create token.",
+            "Pick the \"Edit zone DNS\" template.",
+            "Check the permissions. The token needs Zone > DNS > Edit and Zone > Zone > Read. Add the second one if it is not listed.",
+            "Limit the token to the one domain you want to update.",
+            "Continue to the summary and create the token. Copy it right away, because Cloudflare shows it only once.",
+            "Paste it into API token below. The Global API Key does not work here.",
+        ],
         Fields = [new ProviderField("token", "API token") { Secret = true, Hint = "An API token, not the Global API Key." }],
         HasRecordApi = true,
         RecheckInterval = TimeSpan.FromHours(1),

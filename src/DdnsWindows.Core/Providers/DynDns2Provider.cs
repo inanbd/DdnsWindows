@@ -65,8 +65,18 @@ public sealed class NoIpProvider(HttpClient http) : DynDns2Provider(http)
     {
         Id = "noip",
         Name = "No-IP",
-        Help = "Use your No-IP login, or better, a DDNS key created under Dynamic DNS > DDNS Keys. Free hostnames still need confirming by email every 30 days.",
+        Help = "You need the username and password of a DDNS key. Your No-IP login may work too, but a key is safer.",
         HelpUrl = "https://my.noip.com",
+        Steps =
+        [
+            "Open my.noip.com with the link above and sign in, or create a free account.",
+            "Go to the DNS Records page. Create a hostname, or open the one you already have.",
+            "Select Enable Dynamic DNS and save. A window for setting up Dynamic DNS opens.",
+            "Choose Windows, enter any description, and choose Generate DDNS Key.",
+            "Copy the username and password of the key right away, because No-IP shows the password only once.",
+            "Enter them below. When you add the record, use your real hostname, not all.ddnskey.com.",
+            "Free hostnames must be confirmed every 30 days, so watch for the email from No-IP.",
+        ],
         Fields = [Username with { Label = "Username or email" }, Password with { Label = "Password" }],
         HostnameExample = "myhome.ddns.net",
         RecheckInterval = KeepAlive,
@@ -84,8 +94,16 @@ public sealed class DynuProvider(HttpClient http) : DynDns2Provider(http)
     {
         Id = "dynu",
         Name = "Dynu",
-        Help = "Use your Dynu username and, preferably, the separate IP update password you can set in the Dynu control panel.",
+        Help = "You need your Dynu username and an IP update password.",
         HelpUrl = "https://www.dynu.com/ControlPanel/ManageCredentials",
+        Steps =
+        [
+            "Sign in at dynu.com, or create a free account.",
+            "In the control panel, open DDNS Services and add a hostname if you do not have one yet.",
+            "Open the credentials page with the link above and set an IP update password. It can only change addresses, so it is safer than your login password.",
+            "Enter your Dynu username below. It is listed in the control panel under My Account.",
+            "Enter the IP update password below.",
+        ],
         Fields = [Username, Password with { Label = "IP update password" }],
         HostnameExample = "myhome.dynu.net",
         RecheckInterval = KeepAlive,
@@ -108,6 +126,14 @@ public sealed class GenericDynDns2Provider(HttpClient http) : DynDns2Provider(ht
         Name = "Other DynDNS2 service",
         Help = "For any service that supports the DynDNS2 protocol. Its help pages list the update server, which usually ends in /nic/update.",
         HelpUrl = AppInfo.ProjectUrl,
+        Steps =
+        [
+            "Create the hostname on the website of your service.",
+            "Look in its help pages for \"DynDNS2\", \"dyndns2 protocol\" or \"router setup\", and note the update server.",
+            "Enter the full address into Update URL below. It usually starts with https:// and ends in /nic/update.",
+            "Enter your username and password. If the service offers a separate update password or key, use that one.",
+            "Leave IPv6 parameter as it is, unless the help pages name another one, such as myipv6.",
+        ],
         Fields =
         [
             new ProviderField("server", "Update URL") { IsEndpoint = true, Default = "https://members.dyndns.org/nic/update" },

@@ -8,8 +8,15 @@ public sealed class DuckDnsProvider(HttpClient http) : IDnsProvider
     {
         Id = "duckdns",
         Name = "DuckDNS",
-        Help = "Sign in at duckdns.org, add your subdomain there, and copy the token shown at the top of the page.",
+        Help = "You need the token of your free DuckDNS account.",
         HelpUrl = "https://www.duckdns.org",
+        Steps =
+        [
+            "Open duckdns.org with the link above and sign in with one of the accounts it offers.",
+            "Type a name under \"domains\" and choose \"add domain\". The name myhome becomes myhome.duckdns.org.",
+            "Copy the token shown at the top of the page.",
+            "Paste it into Token below.",
+        ],
         Fields = [new ProviderField("token", "Token") { Secret = true }],
         HostnameExample = "myhome.duckdns.org",
         RecheckInterval = TimeSpan.FromDays(1),

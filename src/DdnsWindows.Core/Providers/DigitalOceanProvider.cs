@@ -16,8 +16,17 @@ public sealed class DigitalOceanProvider(HttpClient http) : IDnsProvider
     {
         Id = "digitalocean",
         Name = "DigitalOcean",
-        Help = "Create a personal access token with the domain:read and domain:update scopes. Add domain:create if the app should create missing records.",
+        Help = "You need a personal access token that can read and update your domains.",
         HelpUrl = "https://cloud.digitalocean.com/account/api/tokens",
+        Steps =
+        [
+            "Your domain must already be listed in the DigitalOcean control panel.",
+            "Open the tokens page with the link above, sign in, and choose Generate New Token.",
+            "Enter a name and choose when the token expires. Updates stop on that day, so make a note of it.",
+            "Select Custom Scopes, then domain:read and domain:update. Add domain:create if this app should create missing records.",
+            "Choose Generate Token and copy it right away, because DigitalOcean shows it only once.",
+            "Paste it into Access token below.",
+        ],
         Fields = [new ProviderField("token", "Access token") { Secret = true }],
         HasRecordApi = true,
         RecheckInterval = TimeSpan.FromHours(1),

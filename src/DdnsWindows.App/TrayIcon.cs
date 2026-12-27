@@ -67,6 +67,11 @@ internal sealed class TrayIcon : IDisposable
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.UpdateNotice) && _viewModel.UpdateNotice is { } notice)
+        {
+            _icon.ShowBalloonTip(10_000, "Update available", notice, Forms.ToolTipIcon.Info);
+        }
+
         if (e.PropertyName is nameof(MainViewModel.Summary) or nameof(MainViewModel.IsConnected) or nameof(MainViewModel.HasFailures))
         {
             Refresh();

@@ -23,6 +23,7 @@ public partial class App : Application
         if (e.Args.Contains("--disable-startup"))
         {
             StartupEntry.IsEnabled = false;
+            ThemeSetting.Forget();
             Shutdown();
             return;
         }
@@ -49,6 +50,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledException;
         ThreadPool.RegisterWaitForSingleObject(_showRequest, (_, _) => Dispatcher.BeginInvoke(ShowWindow), null, Timeout.Infinite, executeOnlyOnce: false);
 
+        ThemeSetting.Apply();
         _viewModel = new MainViewModel();
         _tray = new TrayIcon(_viewModel, ShowWindow, Shutdown);
         _viewModel.Start();

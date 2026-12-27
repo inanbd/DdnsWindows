@@ -16,8 +16,18 @@ public sealed class Route53Provider(HttpClientFactory? httpClientFactory = null)
     {
         Id = "route53",
         Name = "AWS Route 53",
-        Help = "Create an access key for an IAM user that is allowed route53:ListHostedZones, route53:ListResourceRecordSets and route53:ChangeResourceRecordSets.",
+        Help = "You need the access key of an IAM user that may list and change Route 53 records. Do not use a key of the root user.",
         HelpUrl = "https://console.aws.amazon.com/iam/",
+        Steps =
+        [
+            "Your domain needs a public hosted zone in Route 53.",
+            "Open the IAM console with the link above, choose Policies, then Create policy, and switch to the JSON editor.",
+            "Replace the text with this policy: {\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"route53:ListHostedZones\",\"route53:ListResourceRecordSets\",\"route53:ChangeResourceRecordSets\"],\"Resource\":\"*\"}]}",
+            "Give the policy a name, for example DdnsWindows, and create it.",
+            "Choose Users and create a user for this app, without access to the console. Attach the new policy to it.",
+            "Open the user, go to the Security credentials tab, and choose Create access key.",
+            "Copy the access key ID and the secret access key into the fields below. AWS shows the secret only once.",
+        ],
         Fields =
         [
             new ProviderField("accessKeyId", "Access key ID"),
